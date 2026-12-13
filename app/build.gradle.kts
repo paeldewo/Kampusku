@@ -57,6 +57,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    implementation(libs.androidx.compose.material.icons.core)
+
     // collectAsStateWithLifecycle()
     implementation(libs.androidx.lifecycle.runtime.compose)
 
