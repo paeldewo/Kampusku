@@ -26,4 +26,12 @@ object SupabaseClient {
             .build()
             .create(SpotApiService::class.java)
     }
+    val catatanApi: CatatanApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(httpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(CatatanApiService::class.java)
+    }
 }
