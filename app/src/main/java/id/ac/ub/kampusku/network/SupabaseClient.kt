@@ -6,7 +6,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object SupabaseClient {
 
-    private const val BASE_URL = "https://fojoybzivnrmccecsvfm.supabase.co/rest/v1/"
+    private const val SUPABASE_URL = "https://fojoybzivnrmccecsvfm.supabase.co/"
     private const val PUBLISHABLE_KEY = "sb_publishable_zRjQjU1YxzGQvgxFaLXb_w_xXTp5HwT"
 
     private val httpClient = OkHttpClient.Builder()
@@ -18,12 +18,19 @@ object SupabaseClient {
         }
         .build()
 
+    private fun retrofit(baseUrl: String): Retrofit = Retrofit.Builder()
+        .baseUrl(baseUrl)
+        .client(httpClient)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+
+    // Tabel (Spot Belajar)
     val spotApi: SpotApiService by lazy {
-        Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .client(httpClient)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build()
-            .create(SpotApiService::class.java)
+        retrofit("${SUPABASE_URL}rest/v1/").create(SpotApiService::class.java)
+    }
+
+    // Autentikasi (Login & Sign Up)
+    val authApi: AuthApiService by lazy {
+        retrofit(SUPABASE_URL).create(AuthApiService::class.java)
     }
 }
