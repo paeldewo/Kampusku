@@ -1,4 +1,334 @@
 package id.ac.ub.kampusku.ui.theme.spot
 
-class SpotScreen {
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import id.ac.ub.kampusku.util.openInGoogleMaps
+
+@Composable
+fun SpotScreen(
+    modifier: Modifier = Modifier,
+    viewModel: SpotViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val favorit by viewModel.favoritSpots.collectAsStateWithLifecycle()
+    val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val favoritIds = remember(favorit) { favorit.map { it.id }.toSet() }
+
+    // Tampilkan pesan dari ViewModel sebagai Snackbar
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { snackbarHostState.showSnackbar(it) }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+
+            // ---------- Header ----------
+            Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+                Text(
+                    text = "Spot Belajar",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Temukan dan bagikan tempat belajar yang nyaman",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // ---------- Pilihan tab ----------
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    label = { Text("Semua Spot") }
+                )
+                FilterChip(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    label = { Text("Favorit (${favorit.size})") }
+                )
+            }
+
+            // ---------- Isi ----------
+            if (selectedTab == 0) {
+                when (val state = uiState) {
+                    is SpotUiState.Loading -> {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+
+                    is SpotUiState.Error -> {
+                        StateMessage(
+                            text = state.message,
+                            actionLabel = "Coba lagi",
+                            onAction = viewModel::loadSpots
+                        )
+                    }
+
+                    is SpotUiState.Success -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            item {
+                                SpotForm(
+                                    isSubmitting = isSubmitting,
+                                    onSubmit = viewModel::addSpot
+                                )
+                            }
+                            items(
+                                items = state.spots,
+                                key = { it.id ?: it.hashCode() }
+                            ) { spot ->
+                                SpotCard(
+                                    namaSpot = spot.namaSpot,
+                                    ulasan = spot.ulasan,
+                                    pengulas = spot.pengulas,
+                                    isFavorit = spot.id in favoritIds,
+                                    onToggleFavorit = {
+                                        viewModel.toggleFavorit(spot, spot.id in favoritIds)
+                                    },
+                                    onOpenMaps = { openInGoogleMaps(context, spot.namaSpot) }
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (favorit.isEmpty()) {
+                    StateMessage(
+                        text = "Belum ada spot favorit.\nTekan ikon hati pada sebuah spot untuk menyimpannya."
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(items = favorit, key = { it.id }) { spot ->
+                            SpotCard(
+                                namaSpot = spot.namaSpot,
+                                ulasan = spot.ulasan,
+                                pengulas = spot.pengulas,
+                                isFavorit = true,
+                                onToggleFavorit = { viewModel.removeFavorit(spot.id) },
+                                onOpenMaps = { openInGoogleMaps(context, spot.namaSpot) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
+        )
+    }
+}
+
+// ================= Komponen-komponen kecil =================
+
+@Composable
+private fun SpotForm(
+    isSubmitting: Boolean,
+    onSubmit: (namaSpot: String, ulasan: String, pengulas: String, onSuccess: () -> Unit) -> Unit
+) {
+    var namaSpot by rememberSaveable { mutableStateOf("") }
+    var ulasan by rememberSaveable { mutableStateOf("") }
+    var pengulas by rememberSaveable { mutableStateOf("") }
+
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Bagikan spot favoritmu",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            OutlinedTextField(
+                value = namaSpot,
+                onValueChange = { namaSpot = it },
+                label = { Text("Nama tempat / kafe") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = ulasan,
+                onValueChange = { ulasan = it },
+                label = { Text("Ulasan (Wi-Fi, colokan, suasana)") },
+                minLines = 2,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = pengulas,
+                onValueChange = { pengulas = it },
+                label = { Text("Nama kamu (opsional)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                onClick = {
+                    onSubmit(namaSpot, ulasan, pengulas) {
+                        // Kosongkan form hanya kalau berhasil terkirim
+                        namaSpot = ""
+                        ulasan = ""
+                        pengulas = ""
+                    }
+                },
+                enabled = !isSubmitting,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (isSubmitting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Mengirim...")
+                } else {
+                    Text("Bagikan Spot")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpotCard(
+    namaSpot: String,
+    ulasan: String,
+    pengulas: String,
+    isFavorit: Boolean,
+    onToggleFavorit: () -> Unit,
+    onOpenMaps: () -> Unit
+) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = namaSpot,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "Oleh $pengulas",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onToggleFavorit) {
+                    Icon(
+                        imageVector = if (isFavorit) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = if (isFavorit) "Hapus dari favorit" else "Simpan ke favorit",
+                        tint = if (isFavorit) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text(text = ulasan, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(12.dp))
+
+            FilledTonalButton(onClick = onOpenMaps) {
+                Icon(
+                    imageVector = Icons.Default.Place,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text("Buka Maps")
+            }
+        }
+    }
+}
+
+@Composable
+private fun StateMessage(
+    text: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = onAction) { Text(actionLabel) }
+        }
+    }
 }
