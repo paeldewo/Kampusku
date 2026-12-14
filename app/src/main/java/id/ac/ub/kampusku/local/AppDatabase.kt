@@ -4,18 +4,20 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import id.ac.ub.kampusku.model.CatatanEntity
 import id.ac.ub.kampusku.model.SpotEntity
 
 @Database(
     // Daftar semua tabel. Sementara baru tabel milik Anggota 3.
     // Anggota 1 & 2 nanti menambah entity mereka di sini.
-    entities = [SpotEntity::class],
-    version = 1,
-    exportSchema = false
+
+    entities = [SpotEntity::class, CatatanEntity::class],
+    version = 2
 )
 abstract class AppDatabase : RoomDatabase() {
 
     // Pintu ke perintah-perintah tabel spot_favorit
+    abstract fun catatanDao(): CatatanDao
     abstract fun spotDao(): SpotDao
 
     companion object {

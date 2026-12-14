@@ -33,4 +33,12 @@ object SupabaseClient {
     val authApi: AuthApiService by lazy {
         retrofit(SUPABASE_URL).create(AuthApiService::class.java)
     }
+    val catatanApi: CatatanApiService by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(httpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(CatatanApiService::class.java)
+    }
 }
