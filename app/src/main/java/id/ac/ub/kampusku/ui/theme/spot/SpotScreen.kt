@@ -46,7 +46,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.ac.ub.kampusku.util.hasLightSensor
+import id.ac.ub.kampusku.util.lightCategory
 import id.ac.ub.kampusku.util.openInGoogleMaps
+import id.ac.ub.kampusku.util.rememberLightLux
 
 @Composable
 fun SpotScreen(
@@ -139,6 +142,7 @@ fun SpotScreen(
                                     namaSpot = spot.namaSpot,
                                     ulasan = spot.ulasan,
                                     pengulas = spot.pengulas,
+                                    cahayaLux = spot.cahayaLux,
                                     isFavorit = spot.id in favoritIds,
                                     onToggleFavorit = {
                                         viewModel.toggleFavorit(spot, spot.id in favoritIds)
@@ -165,6 +169,7 @@ fun SpotScreen(
                                 namaSpot = spot.namaSpot,
                                 ulasan = spot.ulasan,
                                 pengulas = spot.pengulas,
+                                cahayaLux = spot.cahayaLux,
                                 isFavorit = true,
                                 onToggleFavorit = { viewModel.removeFavorit(spot.id) },
                                 onOpenMaps = { openInGoogleMaps(context, spot.namaSpot) }
@@ -189,11 +194,23 @@ fun SpotScreen(
 @Composable
 private fun SpotForm(
     isSubmitting: Boolean,
-    onSubmit: (namaSpot: String, ulasan: String, pengulas: String, onSuccess: () -> Unit) -> Unit
+    onSubmit: (
+        namaSpot: String,
+        ulasan: String,
+        pengulas: String,
+        cahayaLux: Int?,
+        onSuccess: () -> Unit
+    ) -> Unit
 ) {
     var namaSpot by rememberSaveable { mutableStateOf("") }
     var ulasan by rememberSaveable { mutableStateOf("") }
     var pengulas by rememberSaveable { mutableStateOf("") }
+
+    // Sensor cahaya: nilai terus diperbarui selama form tampil
+    val context = LocalContext.current
+    val sensorTersedia = remember { hasLightSensor(context) }
+    val lux by rememberLightLux()
+    val luxSaatIni = lux
 
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -227,9 +244,20 @@ private fun SpotForm(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Text(
+                text = when {
+                    !sensorTersedia -> "Sensor cahaya tidak tersedia di perangkat ini"
+                    luxSaatIni == null -> "Membaca sensor cahaya..."
+                    else -> "Pencahayaan: ${lightCategory(luxSaatIni.toInt())} (${luxSaatIni.toInt()} lux)"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             Button(
                 onClick = {
-                    onSubmit(namaSpot, ulasan, pengulas) {
+                    onSubmit(namaSpot, ulasan, pengulas, luxSaatIni?.toInt()) {
                         // Kosongkan form hanya kalau berhasil terkirim
                         namaSpot = ""
                         ulasan = ""
@@ -260,6 +288,7 @@ private fun SpotCard(
     namaSpot: String,
     ulasan: String,
     pengulas: String,
+    cahayaLux: Int?,
     isFavorit: Boolean,
     onToggleFavorit: () -> Unit,
     onOpenMaps: () -> Unit
@@ -292,6 +321,17 @@ private fun SpotCard(
 
             Spacer(Modifier.height(8.dp))
             Text(text = ulasan, style = MaterialTheme.typography.bodyMedium)
+
+            // Hanya tampil kalau spot ini punya data sensor
+            if (cahayaLux != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Pencahayaan: ${lightCategory(cahayaLux)} ($cahayaLux lux)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             Spacer(Modifier.height(12.dp))
 
             FilledTonalButton(onClick = onOpenMaps) {

@@ -21,7 +21,8 @@ fun DetailScreen(
     vm: NoteViewModel = viewModel(factory = NoteViewModelFactory(LocalContext.current))
 ) {
     val detail by vm.detail.collectAsStateWithLifecycle()
-    val isSaved by vm.isSaved(id).collectAsStateWithLifecycle(false)
+    val isSavedFlow = remember(id) { vm.isSaved(id) }
+    val isSaved by isSavedFlow.collectAsStateWithLifecycle(false)
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(id) { vm.loadDetail(id) }
