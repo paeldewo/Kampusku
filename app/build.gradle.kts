@@ -73,6 +73,10 @@ dependencies {
     // Navigation Compose (pindah antar halaman/screen)
     implementation("androidx.navigation:navigation-compose:2.7.7")
 
+    // Peta OpenStreetMap untuk pemilih titik lokasi spot (tanpa API key).
+    // Catatan: osmdroid diarsipkan penulisnya sejak Nov 2024; 6.1.20 masih berfungsi.
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
     // Coil (untuk menampilkan gambar sampul dari URL di Compose)
     implementation("io.coil-kt:coil-compose:2.6.0")
 }

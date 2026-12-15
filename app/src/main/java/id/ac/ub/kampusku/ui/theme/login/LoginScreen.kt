@@ -62,7 +62,7 @@ fun LoginScreen(
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Masuk untuk melanjutkan",
+            text = "Catatan, tugas, dan tempat belajarmu",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

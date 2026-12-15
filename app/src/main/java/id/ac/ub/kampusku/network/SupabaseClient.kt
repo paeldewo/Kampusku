@@ -1,5 +1,6 @@
 package id.ac.ub.kampusku.network
 
+import com.google.gson.GsonBuilder
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -52,6 +53,13 @@ object SupabaseClient {
                 chain.proceed(builder.build())
             }
             .build()
-        return retrofit("${SUPABASE_URL}rest/v1/", client).create(TaskApiService::class.java)
+        // serializeNulls: supaya kolom yang dikosongkan saat edit benar-benar dikirim sebagai null
+        val gson = GsonBuilder().serializeNulls().create()
+        return Retrofit.Builder()
+            .baseUrl("${SUPABASE_URL}rest/v1/")
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create(gson))
+            .build()
+            .create(TaskApiService::class.java)
     }
 }

@@ -7,9 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -42,14 +43,15 @@ private data class TabItem(val route: String, val label: String, val icon: Image
 private val tabs = listOf(
     TabItem(Routes.SPOT, "Spot", Icons.Filled.Place),
     TabItem(Routes.CATATAN, "Catatan", Icons.Filled.Edit),
-    TabItem(Routes.SENSOR, "Sensor", Icons.Filled.Settings)
+    TabItem(Routes.TUGAS, "Tugas", Icons.Filled.CheckCircle),
+    TabItem(Routes.SENSOR, "Cahaya", Icons.Filled.Info)
 )
 
 /**
  * Kerangka utama aplikasi.
  *
  * NavController dibuat di sini supaya bottom bar bisa tahu layar mana yang sedang terbuka.
- * Bottom bar hanya muncul di tiga layar utama (Spot, Catatan, Sensor). Di Login, Register,
+ * Bottom bar hanya muncul di empat layar utama (Spot, Catatan, Tugas, Sensor). Di Login, Register,
  * dan Detail Catatan ia disembunyikan.
  */
 @Composable

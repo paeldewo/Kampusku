@@ -1,5 +1,11 @@
 package id.ac.ub.kampusku.ui.theme.spot
 
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.util.Base64
+import id.ac.ub.kampusku.util.SessionManager
+import org.json.JSONObject
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,6 +42,14 @@ class SpotViewModel(application: Application) : AndroidViewModel(application) {
         api = SupabaseClient.spotApi,
         dao = AppDatabase.getInstance(application).spotDao()
     )
+
+    private val session = SessionManager(application)
+
+    // Id pengguna diambil dari klaim "sub" di token login
+    val userId: String? = runCatching {
+        val isi = session.getAccessToken().split(".")[1]
+        JSONObject(String(Base64.decode(isi, Base64.URL_SAFE))).getString("sub")
+    }.getOrNull()
 
     // State daftar spot online
     private val _uiState = MutableStateFlow<SpotUiState>(SpotUiState.Loading)
@@ -78,16 +92,32 @@ class SpotViewModel(application: Application) : AndroidViewModel(application) {
         ulasan: String,
         pengulas: String,
         cahayaLux: Int?,
+        latitude: Double?,
+        longitude: Double?,
+        alamat: String?,
+        fotoUri: List<Uri>,
         onSuccess: () -> Unit
     ) {
         if (namaSpot.isBlank() || ulasan.isBlank()) {
             _messages.trySend("Nama spot dan ulasan wajib diisi")
             return
         }
+        if (latitude == null || longitude == null) {
+            _messages.trySend("Pilih titik lokasi di peta dulu")
+            return
+        }
         viewModelScope.launch {
             _isSubmitting.value = true
             try {
-                val created = repository.addSpot(namaSpot, ulasan, pengulas, cahayaLux)
+                val token = session.getAccessToken()
+                val resolver = getApplication<Application>().contentResolver
+                val foto = fotoUri.map { uri ->
+                    val isi = withContext(Dispatchers.IO) {
+                        resolver.openInputStream(uri)?.use { it.readBytes() }
+                    } ?: throw IOException("Foto tidak terbaca")
+                    repository.uploadFoto(isi, resolver.getType(uri) ?: "image/jpeg", token)
+                }
+                val created = repository.addSpot(namaSpot, ulasan, pengulas, cahayaLux, latitude, longitude, alamat, session.getAccessToken(), foto)
                 val current = (_uiState.value as? SpotUiState.Success)?.spots.orEmpty()
                 _uiState.value = SpotUiState.Success(listOf(created) + current)
                 _messages.trySend("Spot berhasil dibagikan")
@@ -98,6 +128,24 @@ class SpotViewModel(application: Application) : AndroidViewModel(application) {
                 _messages.trySend(e.toFriendlyMessage())
             } finally {
                 _isSubmitting.value = false
+            }
+        }
+    }
+
+    fun deleteSpot(id: Long) {
+        viewModelScope.launch {
+            try {
+                if (repository.deleteSpot(id, session.getAccessToken())) {
+                    val current = (_uiState.value as? SpotUiState.Success)?.spots.orEmpty()
+                    _uiState.value = SpotUiState.Success(current.filterNot { it.id == id })
+                    _messages.trySend("Spot dihapus")
+                } else {
+                    _messages.trySend("Spot ini tidak bisa kamu hapus")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _messages.trySend(e.toFriendlyMessage())
             }
         }
     }
@@ -126,7 +174,7 @@ class SpotViewModel(application: Application) : AndroidViewModel(application) {
     // Ubah error teknis jadi kalimat yang mudah dipahami
     private fun Exception.toFriendlyMessage(): String = when (this) {
         is IOException -> "Tidak ada koneksi internet"
-        is HttpException -> "Server bermasalah (kode ${code()})"
+        is HttpException -> if (code() == 401) "Sesi habis, keluar lalu masuk lagi" else "Server bermasalah (kode ${code()})"
         else -> "Terjadi kesalahan, coba lagi"
     }
 }
