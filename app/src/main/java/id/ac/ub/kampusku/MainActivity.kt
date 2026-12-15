@@ -10,7 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -44,7 +44,7 @@ private val tabs = listOf(
     TabItem(Routes.SPOT, "Spot", Icons.Filled.Place),
     TabItem(Routes.CATATAN, "Catatan", Icons.Filled.Edit),
     TabItem(Routes.TUGAS, "Tugas", Icons.Filled.CheckCircle),
-    TabItem(Routes.SENSOR, "Sensor", Icons.Filled.Settings)
+    TabItem(Routes.SENSOR, "Cahaya", Icons.Filled.Info)
 )
 
 /**

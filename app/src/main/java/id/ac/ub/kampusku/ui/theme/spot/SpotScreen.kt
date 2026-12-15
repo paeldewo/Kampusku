@@ -1,5 +1,26 @@
 package id.ac.ub.kampusku.ui.theme.spot
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import id.ac.ub.kampusku.ui.components.ScreenHeader
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +75,7 @@ import id.ac.ub.kampusku.util.openRouteInMaps
 import id.ac.ub.kampusku.util.openSpotInMaps
 import id.ac.ub.kampusku.util.rememberLightLux
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SpotScreen(
     modifier: Modifier = Modifier,
@@ -66,6 +88,7 @@ fun SpotScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showForm by rememberSaveable { mutableStateOf(false) }
     val favoritIds = remember(favorit) { favorit.map { it.id }.toSet() }
 
     // Tampilkan pesan dari ViewModel sebagai Snackbar
@@ -76,20 +99,7 @@ fun SpotScreen(
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
 
-            // ---------- Header ----------
-            Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
-                Text(
-                    text = "Spot Belajar",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Temukan dan bagikan tempat belajar yang nyaman",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            ScreenHeader("Spot Belajar", "Cari tempat nyaman untuk belajar", Modifier.padding(horizontal = 16.dp))
 
             // ---------- Pilihan tab ----------
             Row(
@@ -128,15 +138,9 @@ fun SpotScreen(
                     is SpotUiState.Success -> {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            item {
-                                SpotForm(
-                                    isSubmitting = isSubmitting,
-                                    onSubmit = viewModel::addSpot
-                                )
-                            }
                             items(
                                 items = state.spots,
                                 key = { it.id ?: it.hashCode() }
@@ -149,7 +153,10 @@ fun SpotScreen(
                                     pengulas = spot.pengulas,
                                     cahayaLux = spot.cahayaLux,
                                     alamat = spot.alamat,
+                                    onDelete = spot.id?.takeIf { spot.userId != null && spot.userId == viewModel.userId }
+                                        ?.let { id -> { viewModel.deleteSpot(id) } },
                                     isFavorit = spot.id in favoritIds,
+                                    foto = spot.foto.orEmpty(),
                                     onToggleFavorit = {
                                         viewModel.toggleFavorit(spot, spot.id in favoritIds)
                                     },
@@ -170,7 +177,7 @@ fun SpotScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(items = favorit, key = { it.id }) { spot ->
@@ -183,12 +190,34 @@ fun SpotScreen(
                                 cahayaLux = spot.cahayaLux,
                                 alamat = spot.alamat,
                                 isFavorit = true,
+                                foto = (uiState as? SpotUiState.Success)?.spots
+                                    ?.find { it.id == spot.id }?.foto.orEmpty(),
                                 onToggleFavorit = { viewModel.removeFavorit(spot.id) },
                                 onOpenMaps = { openSpotInMaps(context, spot.namaSpot, lat, lng) },
                                 onOpenRoute = if (lat != null && lng != null) {
                                     { openRouteInMaps(context, lat, lng) }
                                 } else null
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+        ExtendedFloatingActionButton(
+            onClick = { showForm = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        ) { Text("+  Tambah spot") }
+
+        if (showForm) {
+            ModalBottomSheet(onDismissRequest = { showForm = false }) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                    SpotForm(isSubmitting) { nama, ulasan, pengulas, lux, lat, lng, alamat, foto, selesai ->
+                        viewModel.addSpot(nama, ulasan, pengulas, lux, lat, lng, alamat, foto) {
+                            selesai()
+                            showForm = false
                         }
                     }
                 }
@@ -217,6 +246,7 @@ private fun SpotForm(
         latitude: Double?,
         longitude: Double?,
         alamat: String?,
+        foto: List<Uri>,
         onSuccess: () -> Unit
     ) -> Unit
 ) {
@@ -229,6 +259,11 @@ private fun SpotForm(
     var longitude by rememberSaveable { mutableStateOf<Double?>(null) }
     var alamat by rememberSaveable { mutableStateOf<String?>(null) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
+
+    var foto by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    val pilihFoto = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia()
+    ) { dipilih -> if (dipilih.isNotEmpty()) foto = dipilih }
 
     // Sensor cahaya: nilai terus diperbarui selama form tampil
     val context = LocalContext.current
@@ -278,10 +313,23 @@ private fun SpotForm(
             OutlinedTextField(
                 value = pengulas,
                 onValueChange = { pengulas = it },
-                label = { Text("Nama kamu (opsional)") },
+                label = { Text("Nama kamu (kosongkan jika anonim)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // ---------- Foto ----------
+            if (foto.isNotEmpty()) FotoGeser(foto)
+            OutlinedButton(
+                onClick = {
+                    pilihFoto.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (foto.isEmpty()) "Tambah foto" else "Ganti foto (${foto.size} dipilih)")
+            }
 
             // ---------- Titik lokasi ----------
             if (latitude != null && longitude != null) {
@@ -329,7 +377,7 @@ private fun SpotForm(
                 onClick = {
                     onSubmit(
                         namaSpot, ulasan, pengulas, luxSaatIni?.toInt(),
-                        latitude, longitude, alamat
+                        latitude, longitude, alamat, foto
                     ) {
                         // Kosongkan form hanya kalau berhasil terkirim
                         namaSpot = ""
@@ -338,6 +386,7 @@ private fun SpotForm(
                         latitude = null
                         longitude = null
                         alamat = null
+                        foto = emptyList()
                     }
                 },
                 enabled = !isSubmitting,
@@ -369,73 +418,110 @@ private fun SpotCard(
     isFavorit: Boolean,
     onToggleFavorit: () -> Unit,
     onOpenMaps: () -> Unit,
-    onOpenRoute: (() -> Unit)?
+    onOpenRoute: (() -> Unit)?,
+    onDelete: (() -> Unit)? = null,
+    foto: List<String> = emptyList()
 ) {
+    val warna = MaterialTheme.colorScheme
+    var tanyaHapus by remember { mutableStateOf(false) }
+    if (tanyaHapus && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { tanyaHapus = false },
+            title = { Text("Hapus spot ini?") },
+            text = { Text("$namaSpot akan hilang untuk semua pengguna.") },
+            confirmButton = {
+                TextButton(onClick = { tanyaHapus = false; onDelete() }) { Text("Hapus") }
+            },
+            dismissButton = { TextButton(onClick = { tanyaHapus = false }) { Text("Batal") } }
+        )
+    }
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = namaSpot,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "Oleh $pengulas",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(48.dp).background(warna.primaryContainer, RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Place, null, tint = warna.onPrimaryContainer)
+                }
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(namaSpot, style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold)
+                    Text("Dibagikan oleh $pengulas", style = MaterialTheme.typography.labelMedium,
+                        color = warna.onSurfaceVariant)
+                }
+                if (onDelete != null) {
+                    IconButton(onClick = { tanyaHapus = true }) {
+                        Icon(Icons.Default.Delete, "Hapus spot", tint = warna.error)
+                    }
                 }
                 IconButton(onClick = onToggleFavorit) {
                     Icon(
-                        imageVector = if (isFavorit) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        if (isFavorit) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = if (isFavorit) "Hapus dari favorit" else "Simpan ke favorit",
-                        tint = if (isFavorit) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (isFavorit) warna.primary else warna.onSurfaceVariant
                     )
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
-            Text(text = ulasan, style = MaterialTheme.typography.bodyMedium)
+            if (foto.isNotEmpty()) FotoGeser(foto)
+
+            Text(ulasan, style = MaterialTheme.typography.bodyLarge)
 
             if (!alamat.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = alamat,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
-                )
+                Row {
+                    Icon(Icons.Default.Place, null, Modifier.size(16.dp), tint = warna.onSurfaceVariant)
+                    Spacer(Modifier.width(6.dp))
+                    Text(alamat.trim().trimEnd(','), maxLines = 2,
+                        style = MaterialTheme.typography.bodySmall, color = warna.onSurfaceVariant)
+                }
             }
 
-            // Hanya tampil kalau spot ini punya data sensor
             if (cahayaLux != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Pencahayaan: ${lightCategory(cahayaLux)} ($cahayaLux lux)",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Surface(color = warna.surfaceVariant, shape = RoundedCornerShape(50)) {
+                    Text("${lightCategory(cahayaLux)}, $cahayaLux lux",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                }
             }
-
-            Spacer(Modifier.height(12.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onOpenMaps) {
-                    Icon(
-                        imageVector = Icons.Default.Place,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    // Spot lama tanpa koordinat hanya bisa dicari lewat nama
+                Button(onClick = onOpenMaps, modifier = Modifier.weight(1f)) {
                     Text(if (onOpenRoute != null) "Lihat di Maps" else "Buka Maps")
                 }
                 if (onOpenRoute != null) {
-                    OutlinedButton(onClick = onOpenRoute) { Text("Rute") }
+                    OutlinedButton(onClick = onOpenRoute, modifier = Modifier.weight(1f)) { Text("Rute") }
                 }
+            }
+        }
+    }
+}
+
+// Foto yang bisa digeser, dengan penanda urutan
+@Composable
+private fun FotoGeser(foto: List<Any>) {
+    val pager = rememberPagerState { foto.size }
+    Box {
+        HorizontalPager(state = pager) { i ->
+            AsyncImage(
+                model = foto[i],
+                contentDescription = "Foto ${i + 1}",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp))
+            )
+        }
+        if (foto.size > 1) {
+            Surface(
+                color = Color.Black.copy(alpha = 0.6f),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+            ) {
+                Text(
+                    "${pager.currentPage + 1}/${foto.size}",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
             }
         }
     }

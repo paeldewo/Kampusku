@@ -1,5 +1,6 @@
 package id.ac.ub.kampusku.ui.theme.tugas
 
+import id.ac.ub.kampusku.ui.components.ScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,7 +94,7 @@ fun TaskScreen(
         }
     ) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp)) {
-            Text("Daftar Tugas", style = MaterialTheme.typography.headlineSmall)
+            ScreenHeader("Tugas", "${belum.size} tugas belum selesai")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = !showSelesai,

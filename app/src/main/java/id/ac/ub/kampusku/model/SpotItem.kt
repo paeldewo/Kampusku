@@ -23,7 +23,14 @@ data class SpotItem(
     val alamat: String? = null,
 
     @SerializedName("created_at")
-    val createdAt: String? = null
+    val createdAt: String? = null,
+
+    // Pemilik spot, diisi otomatis oleh Supabase
+    @SerializedName("user_id")
+    val userId: String? = null,
+
+    // Daftar URL foto di Supabase Storage
+    val foto: List<String>? = null
 )
 
 fun SpotItem.toEntity(): SpotEntity = SpotEntity(

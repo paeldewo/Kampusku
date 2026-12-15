@@ -1,5 +1,6 @@
 package id.ac.ub.kampusku.ui.theme.catatan
 
+import id.ac.ub.kampusku.ui.components.ScreenHeader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,10 +41,10 @@ fun NoteScreen(
         }
     ) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp)) {
-            Text("Catatan Belajar", style = MaterialTheme.typography.headlineSmall)
+            ScreenHeader("Catatan", "Ringkasan kuliahmu di satu tempat")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!showSaved, { showSaved = false }, { Text("Online") })
-                FilterChip(showSaved, { showSaved = true }, { Text("Tersimpan (Room)") })
+                FilterChip(showSaved, { showSaved = true }, { Text("Tersimpan") })
             }
             Spacer(Modifier.height(8.dp))
 
@@ -108,7 +109,7 @@ fun TambahDialog(onDismiss: () -> Unit, onSubmit: (String, String) -> Unit) {
             Button(
                 onClick = { onSubmit(judul.trim(), isi.trim()) },
                 enabled = judul.isNotBlank() && isi.isNotBlank()
-            ) { Text("Upload") }
+            ) { Text("Simpan") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
     )

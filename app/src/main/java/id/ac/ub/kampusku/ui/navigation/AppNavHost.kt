@@ -1,5 +1,17 @@
 package id.ac.ub.kampusku.ui.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -139,20 +151,47 @@ fun AppNavHost(
 
 @Composable
 private fun SessionBar(nama: String, onLogout: () -> Unit) {
+    var tanya by remember { mutableStateOf(false) }
+    val warna = MaterialTheme.colorScheme
+
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = if (nama.isBlank()) "Halo!" else "Halo, $nama",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        TextButton(onClick = onLogout) {
-            Text("Keluar")
+        Box(
+            Modifier.size(40.dp).background(warna.primary, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                nama.take(1).uppercase().ifBlank { "K" },
+                color = warna.onPrimary,
+                style = MaterialTheme.typography.titleMedium
+            )
         }
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text("Selamat datang", style = MaterialTheme.typography.labelMedium,
+                color = warna.onSurfaceVariant)
+            Text(
+                nama.replaceFirstChar { it.uppercase() }.ifBlank { "Mahasiswa" },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+        IconButton(onClick = { tanya = true }) {
+            Icon(Icons.Filled.ExitToApp, contentDescription = "Keluar", tint = warna.onSurfaceVariant)
+        }
+    }
+
+    if (tanya) {
+        AlertDialog(
+            onDismissRequest = { tanya = false },
+            title = { Text("Keluar dari akun?") },
+            text = { Text("Kamu perlu masuk lagi untuk membuka KampusKu.") },
+            confirmButton = {
+                TextButton(onClick = { tanya = false; onLogout() }) { Text("Keluar") }
+            },
+            dismissButton = { TextButton(onClick = { tanya = false }) { Text("Batal") } }
+        )
     }
 }
