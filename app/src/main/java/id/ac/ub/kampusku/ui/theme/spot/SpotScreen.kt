@@ -1,5 +1,10 @@
 package id.ac.ub.kampusku.ui.theme.spot
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material.icons.filled.Add
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -16,7 +21,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import id.ac.ub.kampusku.ui.components.ScreenHeader
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.rememberScrollState
@@ -204,12 +208,10 @@ fun SpotScreen(
             }
         }
 
-        ExtendedFloatingActionButton(
+        FloatingActionButton(
             onClick = { showForm = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        ) { Text("+  Tambah spot") }
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+        ) { Icon(Icons.Default.Add, "Tambah spot") }
 
         if (showForm) {
             ModalBottomSheet(onDismissRequest = { showForm = false }) {
@@ -497,33 +499,65 @@ private fun SpotCard(
     }
 }
 
-// Foto yang bisa digeser, dengan penanda urutan
+// Foto yang bisa digeser. Diketuk untuk melihat utuh di layar penuh.
 @Composable
 private fun FotoGeser(foto: List<Any>) {
     val pager = rememberPagerState { foto.size }
+    var buka by remember { mutableStateOf(false) }
+
     Box {
         HorizontalPager(state = pager) { i ->
             AsyncImage(
                 model = foto[i],
-                contentDescription = "Foto ${i + 1}",
+                contentDescription = "Buka foto ${i + 1}",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(12.dp))
+                modifier = Modifier.fillMaxWidth().height(200.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { buka = true }
             )
         }
         if (foto.size > 1) {
-            Surface(
-                color = Color.Black.copy(alpha = 0.6f),
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
-            ) {
-                Text(
-                    "${pager.currentPage + 1}/${foto.size}",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                )
+            NomorFoto(pager.currentPage, foto.size, Modifier.align(Alignment.BottomEnd).padding(8.dp))
+        }
+    }
+
+    if (buka) {
+        Dialog(
+            onDismissRequest = { buka = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            val penuh = rememberPagerState(initialPage = pager.currentPage) { foto.size }
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                HorizontalPager(state = penuh, modifier = Modifier.fillMaxSize()) { i ->
+                    AsyncImage(
+                        model = foto[i],
+                        contentDescription = "Foto ${i + 1}",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                TextButton(
+                    onClick = { buka = false },
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                ) { Text("Tutup", color = Color.White) }
+                if (foto.size > 1) {
+                    NomorFoto(penuh.currentPage, foto.size,
+                        Modifier.align(Alignment.BottomCenter).padding(24.dp))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun NomorFoto(halaman: Int, jumlah: Int, modifier: Modifier = Modifier) {
+    Surface(color = Color.Black.copy(alpha = 0.6f), shape = RoundedCornerShape(50), modifier = modifier) {
+        Text(
+            "${halaman + 1}/$jumlah",
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
     }
 }
 
