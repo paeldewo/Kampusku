@@ -8,6 +8,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ApiService {
     // Otomatis pakai BASE_URL dari Project 1
@@ -21,9 +22,11 @@ interface ApiService {
     @PUT("tasks/{id}")
     suspend fun updateTask(@Path("id") id: String, @Body task: TaskItem): TaskItem
 
-    // --- USE CASE 2: CATATAN ---
     @GET("notes")
-    suspend fun getNotes(): List<NoteItem>
+    suspend fun getNotes(@Query("userId") userId: String): List<NoteItem>
+
+    @GET("notes/{id}")
+    suspend fun getNote(@Path("id") id: String): NoteItem
 
     @POST("notes")
     suspend fun addNote(@Body note: NoteItem): NoteItem

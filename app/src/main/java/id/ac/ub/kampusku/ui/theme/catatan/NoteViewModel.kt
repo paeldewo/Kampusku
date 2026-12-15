@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.*
 import id.ac.ub.kampusku.local.AppDatabase
 import id.ac.ub.kampusku.model.NoteItem
+import id.ac.ub.kampusku.network.RetrofitClient
 import id.ac.ub.kampusku.network.SupabaseClient
 import id.ac.ub.kampusku.repository.CatatanRepository
 import kotlinx.coroutines.flow.*
@@ -49,14 +50,13 @@ class NoteViewModel(private val repo: CatatanRepository) : ViewModel() {
         }
     }
 
-    fun loadDetail(id: Long) = viewModelScope.launch {
+    fun loadDetail(id: String) = viewModelScope.launch {
         _detail.value = null
         try { _detail.value = repo.fetchDetail(id) }
         catch (e: Exception) { _message.emit("Gagal memuat detail") }
     }
 
-    fun isSaved(id: Long) = repo.isSaved(id)
-
+    fun isSaved(id: String) = repo.isSaved(id)
     fun toggleSave(c: NoteItem, currentlySaved: Boolean) = viewModelScope.launch {
         val id = c.id ?: return@launch
         if (currentlySaved) repo.unsave(id) else repo.save(c)
@@ -68,6 +68,9 @@ class NoteViewModelFactory(private val context: Context) : ViewModelProvider.Fac
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         val dao = AppDatabase.getInstance(context.applicationContext).catatanDao()
-        return NoteViewModel(CatatanRepository(SupabaseClient.catatanApi, dao)) as T
+        val userId = "emilys" // sementara
+        return NoteViewModel(
+            CatatanRepository(RetrofitClient.api, dao, userId)
+        ) as T
     }
 }
