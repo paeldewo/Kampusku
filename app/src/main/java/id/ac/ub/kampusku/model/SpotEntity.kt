@@ -4,15 +4,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/**
- * Satu baris di tabel lokal "spot_favorit" (SQLite lewat Room).
- * Isinya salinan spot dari Supabase yang di-favoritkan pengguna,
- * jadi tetap bisa dibuka walau internet mati.
- */
 @Entity(tableName = "spot_favorit")
 data class SpotEntity(
-    // Pakai id yang sama dengan id di Supabase (bukan autoGenerate),
-    // supaya spot yang sama tidak tersimpan dua kali.
     @PrimaryKey
     val id: Long,
 
@@ -21,5 +14,8 @@ data class SpotEntity(
 
     val ulasan: String,
 
-    val pengulas: String
+    val pengulas: String,
+
+    @ColumnInfo(name = "cahaya_lux")
+    val cahayaLux: Int? = null
 )

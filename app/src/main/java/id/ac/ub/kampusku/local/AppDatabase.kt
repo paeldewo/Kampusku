@@ -12,7 +12,7 @@ import id.ac.ub.kampusku.model.SpotEntity
     // Anggota 1 & 2 nanti menambah entity mereka di sini.
 
     entities = [SpotEntity::class, CatatanEntity::class],
-    version = 2
+    version = 3
 )
 abstract class AppDatabase : RoomDatabase() {
 
