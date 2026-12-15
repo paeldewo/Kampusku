@@ -28,6 +28,19 @@ data class TaskItem(
     val createdAt: String? = null
 )
 
+// Body untuk POST (tambah) dan PATCH (edit). Kolom yang null dikirim sebagai null,
+// jadi mata kuliah, deskripsi, dan tenggat bisa dikosongkan lagi saat edit.
+data class TaskInput(
+    val judul: String,
+
+    @SerializedName("mata_kuliah")
+    val mataKuliah: String?,
+
+    val deskripsi: String?,
+
+    val tenggat: String?
+)
+
 // Body untuk PATCH: hanya mengubah kolom "selesai"
 data class SelesaiUpdate(val selesai: Boolean)
 

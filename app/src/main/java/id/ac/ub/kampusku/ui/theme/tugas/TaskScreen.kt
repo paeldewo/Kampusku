@@ -1,6 +1,5 @@
 package id.ac.ub.kampusku.ui.theme.tugas
 
-import id.ac.ub.kampusku.ui.components.ScreenHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -32,6 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -73,6 +74,8 @@ fun TaskScreen(
     val snackbar = remember { SnackbarHostState() }
     var showSelesai by rememberSaveable { mutableStateOf(false) }
     var showDialog by rememberSaveable { mutableStateOf(false) }
+    // id tugas yang sedang diedit; null berarti dialog dipakai untuk tambah tugas
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // Ambil data terbaru setiap layar ini dibuka
     LaunchedEffect(Unit) { viewModel.refresh() }
@@ -88,13 +91,16 @@ fun TaskScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            FloatingActionButton(onClick = { showDialog = true }) {
+            FloatingActionButton(onClick = {
+                editingId = null
+                showDialog = true
+            }) {
                 Icon(Icons.Default.Add, "Tambah tugas")
             }
         }
     ) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp)) {
-            ScreenHeader("Tugas", "${belum.size} tugas belum selesai")
+            Text("Daftar Tugas", style = MaterialTheme.typography.headlineSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = !showSelesai,
@@ -150,7 +156,14 @@ fun TaskScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(tampil, key = { it.id }) { task ->
-                            TaskCard(task = task, onToggle = { viewModel.toggleSelesai(task) })
+                            TaskCard(
+                                task = task,
+                                onToggle = { viewModel.toggleSelesai(task) },
+                                onEdit = {
+                                    editingId = task.id
+                                    showDialog = true
+                                }
+                            )
                         }
                     }
                 }
@@ -159,18 +172,28 @@ fun TaskScreen(
     }
 
     if (showDialog) {
+        val editing = tasks.firstOrNull { it.id == editingId }
         TaskDialog(
+            task = editing,
             isSubmitting = isSubmitting,
             onDismiss = { showDialog = false },
             onSubmit = { judul, mataKuliah, deskripsi, tenggat ->
-                viewModel.addTask(judul, mataKuliah, deskripsi, tenggat) { showDialog = false }
+                if (editing != null) {
+                    viewModel.editTask(editing, judul, mataKuliah, deskripsi, tenggat) {
+                        showDialog = false
+                    }
+                } else {
+                    viewModel.addTask(judul, mataKuliah, deskripsi, tenggat) {
+                        showDialog = false
+                    }
+                }
             }
         )
     }
 }
 
 @Composable
-private fun TaskCard(task: TaskEntity, onToggle: () -> Unit) {
+private fun TaskCard(task: TaskEntity, onToggle: () -> Unit, onEdit: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
@@ -205,6 +228,9 @@ private fun TaskCard(task: TaskEntity, onToggle: () -> Unit) {
                     )
                 }
             }
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = "Edit tugas")
+            }
         }
     }
 }
@@ -212,19 +238,21 @@ private fun TaskCard(task: TaskEntity, onToggle: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TaskDialog(
+    task: TaskEntity?,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onSubmit: (judul: String, mataKuliah: String, deskripsi: String, tenggat: String?) -> Unit
 ) {
-    var judul by remember { mutableStateOf("") }
-    var mataKuliah by remember { mutableStateOf("") }
-    var deskripsi by remember { mutableStateOf("") }
-    var tenggat by remember { mutableStateOf<String?>(null) }
+    // Kalau task tidak null, form terisi data tugas itu (mode edit)
+    var judul by remember { mutableStateOf(task?.judul ?: "") }
+    var mataKuliah by remember { mutableStateOf(task?.mataKuliah ?: "") }
+    var deskripsi by remember { mutableStateOf(task?.deskripsi ?: "") }
+    var tenggat by remember { mutableStateOf(task?.tenggat) }
     var showPicker by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tambah Tugas") },
+        title = { Text(if (task == null) "Tambah Tugas" else "Edit Tugas") },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -258,6 +286,9 @@ private fun TaskDialog(
                     Spacer(Modifier.width(8.dp))
                     Text(tenggat?.let { formatTenggat(it) } ?: "Pilih tenggat (opsional)")
                 }
+                if (tenggat != null) {
+                    TextButton(onClick = { tenggat = null }) { Text("Hapus tenggat") }
+                }
             }
         },
         confirmButton = {
@@ -270,7 +301,9 @@ private fun TaskDialog(
     )
 
     if (showPicker) {
-        val pickerState = rememberDatePickerState()
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = tenggat?.let { parseIsoDate(it) }
+        )
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
             confirmButton = {
@@ -291,6 +324,13 @@ private fun toIsoDate(millis: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US)
         .apply { timeZone = TimeZone.getTimeZone("UTC") }
         .format(Date(millis))
+
+// "yyyy-MM-dd" -> milidetik (UTC) untuk mengisi awal DatePicker
+private fun parseIsoDate(iso: String): Long? = runCatching {
+    SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .parse(iso)?.time
+}.getOrNull()
 
 // "2026-12-20" -> "20-12-2026" untuk ditampilkan
 private fun formatTenggat(iso: String): String {

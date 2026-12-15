@@ -1,6 +1,7 @@
 package id.ac.ub.kampusku.network
 
 import id.ac.ub.kampusku.model.SelesaiUpdate
+import id.ac.ub.kampusku.model.TaskInput
 import id.ac.ub.kampusku.model.TaskItem
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -24,7 +25,15 @@ interface TaskApiService {
     // (lengkap dengan id), bentuknya list berisi 1 item.
     @Headers("Prefer: return=representation")
     @POST("tugas")
-    suspend fun addTugas(@Body tugas: TaskItem): List<TaskItem>
+    suspend fun addTugas(@Body tugas: TaskInput): List<TaskItem>
+
+    // PATCH {SUPABASE_URL}/rest/v1/tugas?id=eq.5  (edit judul, mata kuliah, deskripsi, tenggat)
+    @Headers("Prefer: return=representation")
+    @PATCH("tugas")
+    suspend fun updateTugas(
+        @Query("id") id: String,
+        @Body body: TaskInput
+    ): List<TaskItem>
 
     // PATCH {SUPABASE_URL}/rest/v1/tugas?id=eq.5
     @Headers("Prefer: return=representation")

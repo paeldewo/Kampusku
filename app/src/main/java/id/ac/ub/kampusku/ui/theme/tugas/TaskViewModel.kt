@@ -100,6 +100,35 @@ class TaskViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // Simpan hasil edit. onSuccess dipakai layar untuk menutup dialog.
+    fun editTask(
+        task: TaskEntity,
+        judul: String,
+        mataKuliah: String,
+        deskripsi: String,
+        tenggat: String?,
+        onSuccess: () -> Unit
+    ) {
+        if (judul.isBlank()) {
+            _messages.trySend("Judul tugas wajib diisi")
+            return
+        }
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            try {
+                repository.edit(task, judul, mataKuliah, deskripsi, tenggat)
+                _messages.trySend("Tugas berhasil diperbarui")
+                onSuccess()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _messages.trySend(e.toFriendlyMessage())
+            } finally {
+                _isSubmitting.value = false
+            }
+        }
+    }
+
     // Centang / hapus centang tugas
     fun toggleSelesai(task: TaskEntity) {
         viewModelScope.launch {
