@@ -13,7 +13,7 @@ import id.ac.ub.kampusku.model.TaskEntity
     // Anggota 1 & 2 nanti menambah entity mereka di sini.
 
     entities = [SpotEntity::class, CatatanEntity::class, TaskEntity::class],
-    version = 4
+    version = 5
 )
 abstract class AppDatabase : RoomDatabase() {
 
