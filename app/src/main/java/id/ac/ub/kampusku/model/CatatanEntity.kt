@@ -5,7 +5,8 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "catatan_offline")
 data class CatatanEntity(
-    @PrimaryKey val id: Long,
+    @PrimaryKey val id: String,
     val judul: String,
-    val isi: String
+    val isi: String,
+    val userId: String
 )
