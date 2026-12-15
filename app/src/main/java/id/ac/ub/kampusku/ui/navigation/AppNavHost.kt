@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -40,6 +42,7 @@ import id.ac.ub.kampusku.ui.theme.catatan.NoteScreen
 import id.ac.ub.kampusku.ui.theme.login.AuthViewModel
 import id.ac.ub.kampusku.ui.theme.login.LoginScreen
 import id.ac.ub.kampusku.ui.theme.login.RegisterScreen
+import id.ac.ub.kampusku.ui.theme.sensor.SensorScreen
 import id.ac.ub.kampusku.ui.theme.spot.SpotScreen
 import id.ac.ub.kampusku.ui.theme.tugas.TaskScreen
 import kotlinx.coroutines.launch
@@ -50,26 +53,28 @@ object Routes {
     const val SPOT = "spot"
     const val CATATAN = "catatan"
     const val TUGAS = "tugas"
+    const val SENSOR = "sensor"
     const val DETAIL = "catatan/{id}"
 
     fun detail(id: Long) = "catatan/$id"
 }
 
-// Tiga tab di navigasi bawah: tiga use case
+// Empat tab di navigasi bawah: Spot, Catatan, Tugas, Sensor
 private data class TabItem(val route: String, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
     TabItem(Routes.SPOT, "Spot", Icons.Default.Place),
     TabItem(Routes.CATATAN, "Catatan", Icons.Default.Edit),
-    TabItem(Routes.TUGAS, "Tugas", Icons.Default.CheckCircle)
+    TabItem(Routes.TUGAS, "Tugas", Icons.Default.CheckCircle),
+    TabItem(Routes.SENSOR, "Sensor", Icons.Default.Settings)
 )
 
 @Composable
 fun AppNavHost(
     modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
     authViewModel: AuthViewModel = viewModel()
 ) {
-    val navController = rememberNavController()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -169,6 +174,10 @@ fun AppNavHost(
 
                 composable(Routes.TUGAS) {
                     TaskScreen()
+                }
+
+                composable(Routes.SENSOR) {
+                    SensorScreen()
                 }
             }
         }

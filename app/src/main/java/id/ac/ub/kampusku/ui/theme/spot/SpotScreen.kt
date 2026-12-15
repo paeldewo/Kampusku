@@ -26,10 +26,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.ub.kampusku.util.hasLightSensor
 import id.ac.ub.kampusku.util.lightCategory
-import id.ac.ub.kampusku.util.openInGoogleMaps
+import id.ac.ub.kampusku.util.openRouteInMaps
+import id.ac.ub.kampusku.util.openSpotInMaps
 import id.ac.ub.kampusku.util.rememberLightLux
 
 @Composable
@@ -138,16 +141,22 @@ fun SpotScreen(
                                 items = state.spots,
                                 key = { it.id ?: it.hashCode() }
                             ) { spot ->
+                                val lat = spot.latitude
+                                val lng = spot.longitude
                                 SpotCard(
                                     namaSpot = spot.namaSpot,
                                     ulasan = spot.ulasan,
                                     pengulas = spot.pengulas,
                                     cahayaLux = spot.cahayaLux,
+                                    alamat = spot.alamat,
                                     isFavorit = spot.id in favoritIds,
                                     onToggleFavorit = {
                                         viewModel.toggleFavorit(spot, spot.id in favoritIds)
                                     },
-                                    onOpenMaps = { openInGoogleMaps(context, spot.namaSpot) }
+                                    onOpenMaps = { openSpotInMaps(context, spot.namaSpot, lat, lng) },
+                                    onOpenRoute = if (lat != null && lng != null) {
+                                        { openRouteInMaps(context, lat, lng) }
+                                    } else null
                                 )
                             }
                         }
@@ -165,14 +174,20 @@ fun SpotScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(items = favorit, key = { it.id }) { spot ->
+                            val lat = spot.latitude
+                            val lng = spot.longitude
                             SpotCard(
                                 namaSpot = spot.namaSpot,
                                 ulasan = spot.ulasan,
                                 pengulas = spot.pengulas,
                                 cahayaLux = spot.cahayaLux,
+                                alamat = spot.alamat,
                                 isFavorit = true,
                                 onToggleFavorit = { viewModel.removeFavorit(spot.id) },
-                                onOpenMaps = { openInGoogleMaps(context, spot.namaSpot) }
+                                onOpenMaps = { openSpotInMaps(context, spot.namaSpot, lat, lng) },
+                                onOpenRoute = if (lat != null && lng != null) {
+                                    { openRouteInMaps(context, lat, lng) }
+                                } else null
                             )
                         }
                     }
@@ -199,6 +214,9 @@ private fun SpotForm(
         ulasan: String,
         pengulas: String,
         cahayaLux: Int?,
+        latitude: Double?,
+        longitude: Double?,
+        alamat: String?,
         onSuccess: () -> Unit
     ) -> Unit
 ) {
@@ -206,11 +224,31 @@ private fun SpotForm(
     var ulasan by rememberSaveable { mutableStateOf("") }
     var pengulas by rememberSaveable { mutableStateOf("") }
 
+    // Titik hasil pilih di peta
+    var latitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    var longitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    var alamat by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+
     // Sensor cahaya: nilai terus diperbarui selama form tampil
     val context = LocalContext.current
     val sensorTersedia = remember { hasLightSensor(context) }
     val lux by rememberLightLux()
     val luxSaatIni = lux
+
+    if (showPicker) {
+        LocationPickerDialog(
+            initialLat = latitude,
+            initialLng = longitude,
+            onDismiss = { showPicker = false },
+            onConfirm = { lat, lng, alamatDipilih ->
+                latitude = lat
+                longitude = lng
+                alamat = alamatDipilih
+                showPicker = false
+            }
+        )
+    }
 
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -245,6 +283,38 @@ private fun SpotForm(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // ---------- Titik lokasi ----------
+            if (latitude != null && longitude != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Titik lokasi",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = alamat ?: "Titik sudah dipilih",
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 3
+                        )
+                    }
+                    TextButton(onClick = { showPicker = true }) { Text("Ubah titik") }
+                }
+            } else {
+                OutlinedButton(
+                    onClick = { showPicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Place,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Pilih titik di peta")
+                }
+            }
+
             Text(
                 text = when {
                     !sensorTersedia -> "Sensor cahaya tidak tersedia di perangkat ini"
@@ -257,11 +327,17 @@ private fun SpotForm(
 
             Button(
                 onClick = {
-                    onSubmit(namaSpot, ulasan, pengulas, luxSaatIni?.toInt()) {
+                    onSubmit(
+                        namaSpot, ulasan, pengulas, luxSaatIni?.toInt(),
+                        latitude, longitude, alamat
+                    ) {
                         // Kosongkan form hanya kalau berhasil terkirim
                         namaSpot = ""
                         ulasan = ""
                         pengulas = ""
+                        latitude = null
+                        longitude = null
+                        alamat = null
                     }
                 },
                 enabled = !isSubmitting,
@@ -289,9 +365,11 @@ private fun SpotCard(
     ulasan: String,
     pengulas: String,
     cahayaLux: Int?,
+    alamat: String?,
     isFavorit: Boolean,
     onToggleFavorit: () -> Unit,
-    onOpenMaps: () -> Unit
+    onOpenMaps: () -> Unit,
+    onOpenRoute: (() -> Unit)?
 ) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -322,6 +400,16 @@ private fun SpotCard(
             Spacer(Modifier.height(8.dp))
             Text(text = ulasan, style = MaterialTheme.typography.bodyMedium)
 
+            if (!alamat.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = alamat,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2
+                )
+            }
+
             // Hanya tampil kalau spot ini punya data sensor
             if (cahayaLux != null) {
                 Spacer(Modifier.height(8.dp))
@@ -334,14 +422,20 @@ private fun SpotCard(
 
             Spacer(Modifier.height(12.dp))
 
-            FilledTonalButton(onClick = onOpenMaps) {
-                Icon(
-                    imageVector = Icons.Default.Place,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("Buka Maps")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = onOpenMaps) {
+                    Icon(
+                        imageVector = Icons.Default.Place,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    // Spot lama tanpa koordinat hanya bisa dicari lewat nama
+                    Text(if (onOpenRoute != null) "Lihat di Maps" else "Buka Maps")
+                }
+                if (onOpenRoute != null) {
+                    OutlinedButton(onClick = onOpenRoute) { Text("Rute") }
+                }
             }
         }
     }
