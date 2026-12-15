@@ -23,6 +23,8 @@ class SessionManager(context: Context) {
 
     fun isLoggedIn(): Boolean = !prefs.getString(KEY_TOKEN, null).isNullOrBlank()
 
+    fun getAccessToken(): String = prefs.getString(KEY_TOKEN, "").orEmpty()
+
     fun getName(): String = prefs.getString(KEY_NAMA, "").orEmpty()
 
     fun getEmail(): String = prefs.getString(KEY_EMAIL, "").orEmpty()

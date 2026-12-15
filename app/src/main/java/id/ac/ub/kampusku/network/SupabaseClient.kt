@@ -18,9 +18,9 @@ object SupabaseClient {
         }
         .build()
 
-    private fun retrofit(baseUrl: String): Retrofit = Retrofit.Builder()
+    private fun retrofit(baseUrl: String, client: OkHttpClient = httpClient): Retrofit = Retrofit.Builder()
         .baseUrl(baseUrl)
-        .client(httpClient)
+        .client(client)
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
@@ -33,12 +33,25 @@ object SupabaseClient {
     val authApi: AuthApiService by lazy {
         retrofit(SUPABASE_URL).create(AuthApiService::class.java)
     }
+    // Tabel (Catatan Belajar)
     val catatanApi: CatatanApiService by lazy {
-        Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .client(httpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+        retrofit("${SUPABASE_URL}rest/v1/").create(CatatanApiService::class.java)
+    }
+
+    // Tabel (Daftar Tugas). Tabel ini dilindungi RLS: hanya pengguna yang sudah login
+    // yang boleh mengakses, jadi setiap request membawa token login (Authorization).
+    fun createTaskApi(tokenProvider: () -> String?): TaskApiService {
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val builder = chain.request().newBuilder()
+                    .addHeader("apikey", PUBLISHABLE_KEY)
+                val token = tokenProvider()
+                if (!token.isNullOrBlank()) {
+                    builder.addHeader("Authorization", "Bearer $token")
+                }
+                chain.proceed(builder.build())
+            }
             .build()
-            .create(CatatanApiService::class.java)
+        return retrofit("${SUPABASE_URL}rest/v1/", client).create(TaskApiService::class.java)
     }
 }
