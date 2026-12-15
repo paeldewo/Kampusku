@@ -15,6 +15,13 @@ data class SpotItem(
     @SerializedName("cahaya_lux")
     val cahayaLux: Int? = null,
 
+    // Titik hasil pilih di peta. Null untuk spot lama yang dibuat sebelum fitur ini ada.
+    val latitude: Double? = null,
+
+    val longitude: Double? = null,
+
+    val alamat: String? = null,
+
     @SerializedName("created_at")
     val createdAt: String? = null
 )
@@ -24,5 +31,8 @@ fun SpotItem.toEntity(): SpotEntity = SpotEntity(
     namaSpot = namaSpot,
     ulasan = ulasan,
     pengulas = pengulas,
-    cahayaLux = cahayaLux
+    cahayaLux = cahayaLux,
+    latitude = latitude,
+    longitude = longitude,
+    alamat = alamat
 )

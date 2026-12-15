@@ -78,16 +78,23 @@ class SpotViewModel(application: Application) : AndroidViewModel(application) {
         ulasan: String,
         pengulas: String,
         cahayaLux: Int?,
+        latitude: Double?,
+        longitude: Double?,
+        alamat: String?,
         onSuccess: () -> Unit
     ) {
         if (namaSpot.isBlank() || ulasan.isBlank()) {
             _messages.trySend("Nama spot dan ulasan wajib diisi")
             return
         }
+        if (latitude == null || longitude == null) {
+            _messages.trySend("Pilih titik lokasi di peta dulu")
+            return
+        }
         viewModelScope.launch {
             _isSubmitting.value = true
             try {
-                val created = repository.addSpot(namaSpot, ulasan, pengulas, cahayaLux)
+                val created = repository.addSpot(namaSpot, ulasan, pengulas, cahayaLux, latitude, longitude, alamat)
                 val current = (_uiState.value as? SpotUiState.Success)?.spots.orEmpty()
                 _uiState.value = SpotUiState.Success(listOf(created) + current)
                 _messages.trySend("Spot berhasil dibagikan")

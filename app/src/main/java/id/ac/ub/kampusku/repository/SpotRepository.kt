@@ -19,13 +19,19 @@ class SpotRepository(
         namaSpot: String,
         ulasan: String,
         pengulas: String,
-        cahayaLux: Int?
+        cahayaLux: Int?,
+        latitude: Double?,
+        longitude: Double?,
+        alamat: String?
     ): SpotItem {
         val request = SpotItem(
             namaSpot = namaSpot.trim(),
             ulasan = ulasan.trim(),
             pengulas = pengulas.trim().ifBlank { "Anonim" },
-            cahayaLux = cahayaLux
+            cahayaLux = cahayaLux,
+            latitude = latitude,
+            longitude = longitude,
+            alamat = alamat?.trim()?.ifBlank { null }
         )
         return api.addSpot(request).first()
     }

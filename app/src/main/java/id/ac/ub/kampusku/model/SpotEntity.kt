@@ -17,5 +17,11 @@ data class SpotEntity(
     val pengulas: String,
 
     @ColumnInfo(name = "cahaya_lux")
-    val cahayaLux: Int? = null
+    val cahayaLux: Int? = null,
+
+    val latitude: Double? = null,
+
+    val longitude: Double? = null,
+
+    val alamat: String? = null
 )
