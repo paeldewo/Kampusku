@@ -13,23 +13,25 @@ class SpotRepository(
 
     // ---------- ONLINE (Supabase) ----------
 
-    // Ambil daftar spot terbaru dari server
     suspend fun fetchSpots(): List<SpotItem> = api.getSpots()
 
-    // Kirim spot baru. Supabase membalas array berisi 1 item,
-    // kita ambil item pertama (sudah lengkap dengan id dari server).
-    suspend fun addSpot(namaSpot: String, ulasan: String, pengulas: String): SpotItem {
+    suspend fun addSpot(
+        namaSpot: String,
+        ulasan: String,
+        pengulas: String,
+        cahayaLux: Int?
+    ): SpotItem {
         val request = SpotItem(
             namaSpot = namaSpot.trim(),
             ulasan = ulasan.trim(),
-            pengulas = pengulas.trim().ifBlank { "Anonim" }
+            pengulas = pengulas.trim().ifBlank { "Anonim" },
+            cahayaLux = cahayaLux
         )
         return api.addSpot(request).first()
     }
 
     // ---------- LOKAL (Room) ----------
 
-    // Daftar favorit, otomatis update kalau tabel berubah
     val favoritSpots: Flow<List<SpotEntity>> = dao.getAllFavorit()
 
     suspend fun saveFavorit(spot: SpotEntity) = dao.insertSpot(spot)

@@ -73,7 +73,13 @@ class SpotViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // onSuccess dipanggil kalau berhasil, dipakai layar untuk mengosongkan form
-    fun addSpot(namaSpot: String, ulasan: String, pengulas: String, onSuccess: () -> Unit) {
+    fun addSpot(
+        namaSpot: String,
+        ulasan: String,
+        pengulas: String,
+        cahayaLux: Int?,
+        onSuccess: () -> Unit
+    ) {
         if (namaSpot.isBlank() || ulasan.isBlank()) {
             _messages.trySend("Nama spot dan ulasan wajib diisi")
             return
@@ -81,8 +87,7 @@ class SpotViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _isSubmitting.value = true
             try {
-                val created = repository.addSpot(namaSpot, ulasan, pengulas)
-                // Taruh spot baru di paling atas list, langsung tampil di LazyColumn
+                val created = repository.addSpot(namaSpot, ulasan, pengulas, cahayaLux)
                 val current = (_uiState.value as? SpotUiState.Success)?.spots.orEmpty()
                 _uiState.value = SpotUiState.Success(listOf(created) + current)
                 _messages.trySend("Spot berhasil dibagikan")

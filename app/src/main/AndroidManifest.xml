@@ -25,4 +25,8 @@
         </activity>
     </application>
 
+    <uses-feature
+        android:name="android.hardware.sensor.light"
+        android:required="false" />
+
 </manifest>
