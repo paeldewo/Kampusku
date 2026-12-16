@@ -44,6 +44,7 @@ import id.ac.ub.kampusku.ui.theme.login.LoginScreen
 import id.ac.ub.kampusku.ui.theme.login.RegisterScreen
 import id.ac.ub.kampusku.ui.theme.sensor.SensorScreen
 import id.ac.ub.kampusku.ui.theme.spot.SpotScreen
+import id.ac.ub.kampusku.ui.theme.tugas.TaskDetailScreen
 import id.ac.ub.kampusku.ui.theme.tugas.TaskScreen
 import kotlinx.coroutines.launch
 
@@ -55,7 +56,10 @@ object Routes {
     const val TUGAS = "tugas"
     const val SENSOR = "sensor"
     const val DETAIL = "catatan/{id}"
+    const val TUGAS_DETAIL = "tugas/{id}"
 
+    fun detail(id: Long) = "catatan/$id"
+    fun tugasDetail(id: Long) = "tugas/$id"
     fun detail(id: String) = "catatan/$id"
 }
 
@@ -76,7 +80,12 @@ fun AppNavHost(
     // Bar "Halo, nama / Keluar" hanya di empat layar utama
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showSessionBar = currentRoute in listOf(Routes.SPOT, Routes.CATATAN, Routes.TUGAS, Routes.SENSOR)
+    val showSessionBar = currentRoute in listOf(
+        Routes.SPOT,
+        Routes.CATATAN,
+        Routes.TUGAS,
+        Routes.SENSOR
+    )
 
     Column(modifier = modifier.fillMaxSize()) {
         if (showSessionBar) {
@@ -89,7 +98,9 @@ fun AppNavHost(
                     }
                     authViewModel.logout()
                     navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.SPOT) { inclusive = true }
+                        popUpTo(Routes.SPOT) {
+                            inclusive = true
+                        }
                     }
                 }
             )
@@ -104,17 +115,25 @@ fun AppNavHost(
                 LoginScreen(
                     onLoginSuccess = {
                         navController.navigate(Routes.SPOT) {
-                            popUpTo(Routes.LOGIN) { inclusive = true }
+                            popUpTo(Routes.LOGIN) {
+                                inclusive = true
+                            }
                         }
                     },
-                    onGoToRegister = { navController.navigate(Routes.REGISTER) }
+                    onGoToRegister = {
+                        navController.navigate(Routes.REGISTER)
+                    }
                 )
             }
 
             composable(Routes.REGISTER) {
                 RegisterScreen(
-                    onRegisterSuccess = { navController.popBackStack() },
-                    onBackToLogin = { navController.popBackStack() }
+                    onRegisterSuccess = {
+                        navController.popBackStack()
+                    },
+                    onBackToLogin = {
+                        navController.popBackStack()
+                    }
                 )
             }
 
@@ -123,20 +142,43 @@ fun AppNavHost(
             }
 
             composable(Routes.CATATAN) {
-                NoteScreen(onOpenDetail = { id -> navController.navigate(Routes.detail(id)) })
+                NoteScreen(
+                    onOpenDetail = { id ->
+                        navController.navigate(Routes.detail(id))
+                    }
+                )
             }
 
             composable(
                 route = Routes.DETAIL,
+                arguments = listOf(
+                    navArgument("id") {
+                        type = NavType.StringType
+                    }
+                )
             ) { entry ->
                 DetailScreen(
                     id = entry.arguments?.getString("id") ?: "",
-                    onBack = { navController.popBackStack() }
+                    onBack = {
+                        navController.popBackStack()
+                    }
                 )
             }
 
             composable(Routes.TUGAS) {
-                TaskScreen()
+                TaskScreen(
+                    onOpenDetail = { id -> navController.navigate(Routes.tugasDetail(id)) }
+                )
+            }
+
+            composable(
+                route = Routes.TUGAS_DETAIL,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) { entry ->
+                TaskDetailScreen(
+                    id = entry.arguments?.getLong("id") ?: 0L,
+                    onBack = { navController.popBackStack() }
+                )
             }
 
             composable(Routes.SENSOR) {
@@ -147,16 +189,31 @@ fun AppNavHost(
 }
 
 @Composable
-private fun SessionBar(nama: String, onLogout: () -> Unit) {
-    var tanya by remember { mutableStateOf(false) }
+private fun SessionBar(
+    nama: String,
+    onLogout: () -> Unit
+) {
+    var tanya by remember {
+        mutableStateOf(false)
+    }
+
     val warna = MaterialTheme.colorScheme
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = 16.dp,
+                end = 8.dp,
+                top = 8.dp,
+                bottom = 4.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(40.dp).background(warna.primary, CircleShape),
+            Modifier
+                .size(40.dp)
+                .background(warna.primary, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -165,30 +222,65 @@ private fun SessionBar(nama: String, onLogout: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium
             )
         }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text("Selamat datang", style = MaterialTheme.typography.labelMedium,
-                color = warna.onSurfaceVariant)
+
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp)
+        ) {
             Text(
-                nama.replaceFirstChar { it.uppercase() }.ifBlank { "Mahasiswa" },
+                "Selamat datang",
+                style = MaterialTheme.typography.labelMedium,
+                color = warna.onSurfaceVariant
+            )
+
+            Text(
+                nama.replaceFirstChar { it.uppercase() }
+                    .ifBlank { "Mahasiswa" },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1
             )
         }
+
         IconButton(onClick = { tanya = true }) {
-            Icon(Icons.Filled.ExitToApp, contentDescription = "Keluar", tint = warna.onSurfaceVariant)
+            Icon(
+                Icons.Filled.ExitToApp,
+                contentDescription = "Keluar",
+                tint = warna.onSurfaceVariant
+            )
         }
     }
 
     if (tanya) {
         AlertDialog(
-            onDismissRequest = { tanya = false },
-            title = { Text("Keluar dari akun?") },
-            text = { Text("Kamu perlu masuk lagi untuk membuka KampusKu.") },
-            confirmButton = {
-                TextButton(onClick = { tanya = false; onLogout() }) { Text("Keluar") }
+            onDismissRequest = {
+                tanya = false
             },
-            dismissButton = { TextButton(onClick = { tanya = false }) { Text("Batal") } }
+            title = {
+                Text("Keluar dari akun?")
+            },
+            text = {
+                Text("Kamu perlu masuk lagi untuk membuka KampusKu.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        tanya = false
+                        onLogout()
+                    }
+                ) {
+                    Text("Keluar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    tanya = false
+                }) {
+                    Text("Batal")
+                }
+            }
         )
     }
 }
+
