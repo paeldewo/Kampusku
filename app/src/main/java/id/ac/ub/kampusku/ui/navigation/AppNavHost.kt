@@ -1,4 +1,3 @@
-
 package id.ac.ub.kampusku.ui.navigation
 
 import androidx.compose.foundation.background
@@ -45,6 +44,7 @@ import id.ac.ub.kampusku.ui.theme.login.LoginScreen
 import id.ac.ub.kampusku.ui.theme.login.RegisterScreen
 import id.ac.ub.kampusku.ui.theme.sensor.SensorScreen
 import id.ac.ub.kampusku.ui.theme.spot.SpotScreen
+import id.ac.ub.kampusku.ui.theme.tugas.TaskDetailScreen
 import id.ac.ub.kampusku.ui.theme.tugas.TaskScreen
 import kotlinx.coroutines.launch
 
@@ -56,7 +56,10 @@ object Routes {
     const val TUGAS = "tugas"
     const val SENSOR = "sensor"
     const val DETAIL = "catatan/{id}"
+    const val TUGAS_DETAIL = "tugas/{id}"
 
+    fun detail(id: Long) = "catatan/$id"
+    fun tugasDetail(id: Long) = "tugas/$id"
     fun detail(id: String) = "catatan/$id"
 }
 
@@ -163,7 +166,19 @@ fun AppNavHost(
             }
 
             composable(Routes.TUGAS) {
-                TaskScreen()
+                TaskScreen(
+                    onOpenDetail = { id -> navController.navigate(Routes.tugasDetail(id)) }
+                )
+            }
+
+            composable(
+                route = Routes.TUGAS_DETAIL,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) { entry ->
+                TaskDetailScreen(
+                    id = entry.arguments?.getLong("id") ?: 0L,
+                    onBack = { navController.popBackStack() }
+                )
             }
 
             composable(Routes.SENSOR) {
