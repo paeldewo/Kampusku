@@ -2,6 +2,8 @@ package id.ac.ub.kampusku.util
 
 import android.content.Context
 import androidx.core.content.edit
+import android.util.Base64
+import org.json.JSONObject
 
 /**
  * Menyimpan sesi login di SharedPreferences, jadi pengguna
@@ -28,6 +30,11 @@ class SessionManager(context: Context) {
     fun getName(): String = prefs.getString(KEY_NAMA, "").orEmpty()
 
     fun getEmail(): String = prefs.getString(KEY_EMAIL, "").orEmpty()
+    // Id pengguna diambil dari klaim "sub" di token login (sama seperti di SpotViewModel)
+    fun getUserId(): String = runCatching {
+        val isi = getAccessToken().split(".")[1]
+        JSONObject(String(Base64.decode(isi, Base64.URL_SAFE))).getString("sub")
+    }.getOrDefault("")
 
     fun clear() {
         prefs.edit { clear() }

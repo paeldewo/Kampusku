@@ -11,106 +11,103 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import id.ac.ub.kampusku.model.NoteItem
 
 @Composable
 fun NoteScreen(
     onOpenDetail: (String) -> Unit,
-    vm: NoteViewModel = viewModel(factory = NoteViewModelFactory(LocalContext.current))
+    onOpenPublik: (String) -> Unit,
+    onAdd: () -> Unit,
+    vm: NoteViewModel = rememberNoteViewModel()
 ) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val saved by vm.saved.collectAsStateWithLifecycle()
+    val mine by vm.myNotes.collectAsStateWithLifecycle()
+    val publik by vm.publik.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var showSaved by remember { mutableStateOf(false) }
-    var showDialog by remember { mutableStateOf(false) }
+    var showPublik by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.message.collect { snackbar.showSnackbar(it) } }
+    LaunchedEffect(showPublik) { if (showPublik) vm.loadPublik() }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            FloatingActionButton(onClick = { showDialog = true }) {
-                Icon(Icons.Default.Add, "Tambah")
-            }
+            FloatingActionButton(onClick = onAdd) { Icon(Icons.Default.Add, "Tulis catatan") }
         }
     ) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp)) {
             ScreenHeader("Catatan", "Ringkasan kuliahmu di satu tempat")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!showSaved, { showSaved = false }, { Text("Online") })
-                FilterChip(showSaved, { showSaved = true }, { Text("Tersimpan") })
+                FilterChip(!showPublik, { showPublik = false }, { Text("Catatanku") })
+                FilterChip(showPublik, { showPublik = true }, { Text("Publik") })
             }
             Spacer(Modifier.height(8.dp))
 
-            if (showSaved) {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(saved, key = { it.id }) {
-                        NoteCard(NoteItem(it.id, it.judul, it.isi)) { onOpenDetail(it.id) }
+            if (!showPublik) {
+                if (mine.isEmpty()) {
+                    Text(
+                        "Belum ada catatan. Tekan + untuk mulai menulis.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
+                    items(mine, key = { it.id }) { c ->
+                        NoteCard(
+                            judul = c.judul, isi = c.isi, coverUrl = null,
+                            label = if (c.isPublic) "Dibagikan (online)" else "Pribadi (offline)"
+                        ) { onOpenDetail(c.id) }
                     }
                 }
-            } else when (val s = state) {
+            } else when (val s = publik) {
                 is NoteUiState.Loading -> CircularProgressIndicator()
                 is NoteUiState.Error -> Column {
                     Text(s.msg, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = { vm.load() }) { Text("Coba lagi") }
+                    Button(onClick = { vm.loadPublik() }) { Text("Coba lagi") }
                 }
-                is NoteUiState.Success -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                is NoteUiState.Success -> LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp)
+                ) {
                     items(s.list, key = { it.id ?: it.judul }) { n ->
-                        NoteCard(n) { n.id?.let(onOpenDetail) }
+                        NoteCard(
+                            judul = n.judul, isi = n.isi, coverUrl = n.coverUrl,
+                            label = "oleh ${n.penulis ?: "Anonim"}"
+                        ) { n.id?.let(onOpenPublik) }
                     }
                 }
             }
         }
     }
-
-    if (showDialog) TambahDialog(
-        onDismiss = { showDialog = false },
-        onSubmit = { j, i -> vm.add(j, i); showDialog = false }
-    )
 }
 
 @Composable
-fun NoteCard(n: NoteItem, onClick: () -> Unit) {
+fun NoteCard(
+    judul: String,
+    isi: String,
+    coverUrl: String?,
+    label: String,
+    onClick: () -> Unit
+) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Column {
-            AsyncImage(
-                model = n.coverUrl, contentDescription = n.judul,
+            if (coverUrl != null) AsyncImage(
+                model = coverUrl, contentDescription = judul,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(140.dp)
             )
             Column(Modifier.padding(12.dp)) {
-                Text(n.judul, style = MaterialTheme.typography.titleMedium)
-                Text(n.isi, maxLines = 2, style = MaterialTheme.typography.bodyMedium)
+                Text(label, style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary)
+                Text(judul, style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(isi, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
-}
-
-@Composable
-fun TambahDialog(onDismiss: () -> Unit, onSubmit: (String, String) -> Unit) {
-    var judul by remember { mutableStateOf("") }
-    var isi by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Tambah Catatan") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(judul, { judul = it }, label = { Text("Judul Mata Kuliah") })
-                OutlinedTextField(isi, { isi = it }, label = { Text("Isi Ringkasan") })
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSubmit(judul.trim(), isi.trim()) },
-                enabled = judul.isNotBlank() && isi.isNotBlank()
-            ) { Text("Simpan") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
-    )
 }
