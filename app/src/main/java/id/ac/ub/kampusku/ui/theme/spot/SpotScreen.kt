@@ -72,9 +72,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import id.ac.ub.kampusku.ui.theme.KampuskuTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.ac.ub.kampusku.ui.theme.KampuskuTheme
 import id.ac.ub.kampusku.util.hasLightSensor
 import id.ac.ub.kampusku.util.lightCategory
 import id.ac.ub.kampusku.util.openRouteInMaps
@@ -217,23 +217,36 @@ fun SpotScreen(
 
         if (showForm) {
             ModalBottomSheet(onDismissRequest = { showForm = false }) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-                    SpotForm(isSubmitting) { nama, ulasan, pengulas, lux, lat, lng, alamat, foto, selesai ->
-                        viewModel.addSpot(nama, ulasan, pengulas, lux, lat, lng, alamat, foto) {
-                            selesai()
-                            showForm = false
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp)
+                    ) {
+                        SpotForm(isSubmitting) { nama, ulasan, pengulas, lux, lat, lng, alamat, foto, selesai ->
+                            viewModel.addSpot(nama, ulasan, pengulas, lux, lat, lng, alamat, foto) {
+                                selesai()
+                                showForm = false
+                            }
                         }
                     }
+
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(16.dp)
+                    )
                 }
             }
+        } else {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(16.dp)
+            )
         }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(16.dp)
-        )
     }
 }
 
