@@ -47,6 +47,8 @@ import id.ac.ub.kampusku.ui.theme.spot.SpotScreen
 import id.ac.ub.kampusku.ui.theme.tugas.TaskDetailScreen
 import id.ac.ub.kampusku.ui.theme.tugas.TaskScreen
 import kotlinx.coroutines.launch
+import id.ac.ub.kampusku.ui.theme.catatan.EditorScreen
+import id.ac.ub.kampusku.ui.theme.catatan.PublikDetailScreen
 
 object Routes {
     const val LOGIN = "login"
@@ -61,6 +63,11 @@ object Routes {
     fun detail(id: Long) = "catatan/$id"
     fun tugasDetail(id: Long) = "tugas/$id"
     fun detail(id: String) = "catatan/$id"
+    const val PUBLIK_DETAIL = "catatan_publik/{id}"
+    const val EDITOR = "catatan_edit?id={id}"
+
+    fun publikDetail(id: String) = "catatan_publik/$id"
+    fun editor(id: String? = null) = if (id == null) "catatan_edit" else "catatan_edit?id=$id"
 }
 
 @Composable
@@ -115,53 +122,62 @@ fun AppNavHost(
                 LoginScreen(
                     onLoginSuccess = {
                         navController.navigate(Routes.SPOT) {
-                            popUpTo(Routes.LOGIN) {
-                                inclusive = true
-                            }
+                            popUpTo(Routes.LOGIN) { inclusive = true }
                         }
                     },
-                    onGoToRegister = {
-                        navController.navigate(Routes.REGISTER)
-                    }
+                    onGoToRegister = { navController.navigate(Routes.REGISTER) }
                 )
             }
 
             composable(Routes.REGISTER) {
                 RegisterScreen(
-                    onRegisterSuccess = {
-                        navController.popBackStack()
-                    },
-                    onBackToLogin = {
-                        navController.popBackStack()
-                    }
+                    onRegisterSuccess = { navController.popBackStack() },
+                    onBackToLogin = { navController.popBackStack() }
                 )
             }
 
-            composable(Routes.SPOT) {
-                SpotScreen()
-            }
+            composable(Routes.SPOT) { SpotScreen() }
 
             composable(Routes.CATATAN) {
                 NoteScreen(
-                    onOpenDetail = { id ->
-                        navController.navigate(Routes.detail(id))
-                    }
+                    onOpenDetail = { id -> navController.navigate(Routes.detail(id)) },
+                    onOpenPublik = { id -> navController.navigate(Routes.publikDetail(id)) },
+                    onAdd = { navController.navigate(Routes.editor()) }
                 )
             }
 
             composable(
                 route = Routes.DETAIL,
-                arguments = listOf(
-                    navArgument("id") {
-                        type = NavType.StringType
-                    }
-                )
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
             ) { entry ->
                 DetailScreen(
                     id = entry.arguments?.getString("id") ?: "",
-                    onBack = {
-                        navController.popBackStack()
-                    }
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id -> navController.navigate(Routes.editor(id)) }
+                )
+            }
+
+            composable(
+                route = Routes.PUBLIK_DETAIL,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { entry ->
+                PublikDetailScreen(
+                    id = entry.arguments?.getString("id") ?: "",
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Routes.EDITOR,
+                arguments = listOf(navArgument("id") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                })
+            ) { entry ->
+                EditorScreen(
+                    id = entry.arguments?.getString("id"),
+                    onBack = { navController.popBackStack() }
                 )
             }
 
@@ -181,9 +197,7 @@ fun AppNavHost(
                 )
             }
 
-            composable(Routes.SENSOR) {
-                SensorScreen()
-            }
+            composable(Routes.SENSOR) { SensorScreen() }
         }
     }
 }
@@ -283,4 +297,3 @@ private fun SessionBar(
         )
     }
 }
-
