@@ -20,7 +20,7 @@ import id.ac.ub.kampusku.model.NoteItem
 
 @Composable
 fun NoteScreen(
-    onOpenDetail: (Long) -> Unit,
+    onOpenDetail: (String) -> Unit,
     vm: NoteViewModel = viewModel(factory = NoteViewModelFactory(LocalContext.current))
 ) {
     val state by vm.state.collectAsStateWithLifecycle()

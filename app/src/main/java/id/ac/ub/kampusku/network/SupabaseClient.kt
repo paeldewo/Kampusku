@@ -34,10 +34,6 @@ object SupabaseClient {
     val authApi: AuthApiService by lazy {
         retrofit(SUPABASE_URL).create(AuthApiService::class.java)
     }
-    // Tabel (Catatan Belajar)
-    val catatanApi: CatatanApiService by lazy {
-        retrofit("${SUPABASE_URL}rest/v1/").create(CatatanApiService::class.java)
-    }
 
     // Tabel (Daftar Tugas). Tabel ini dilindungi RLS: hanya pengguna yang sudah login
     // yang boleh mengakses, jadi setiap request membawa token login (Authorization).

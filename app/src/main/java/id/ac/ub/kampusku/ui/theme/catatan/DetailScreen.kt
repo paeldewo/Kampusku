@@ -16,7 +16,7 @@ import coil.compose.AsyncImage
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
-    id: Long,
+    id: String,
     onBack: () -> Unit,
     vm: NoteViewModel = viewModel(factory = NoteViewModelFactory(LocalContext.current))
 ) {

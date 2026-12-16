@@ -70,7 +70,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import id.ac.ub.kampusku.ui.theme.KampuskuTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.ub.kampusku.util.hasLightSensor
@@ -583,6 +585,53 @@ private fun StateMessage(
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(16.dp))
             Button(onClick = onAction) { Text(actionLabel) }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Composable Preview (hanya tampil di Android Studio, tidak mengubah aplikasi)
+// ---------------------------------------------------------------------------
+
+// Preview 1: kartu lengkap milik pengguna sendiri (lux, alamat, rute, hapus).
+@Preview(showBackground = true, name = "Spot lengkap")
+@Composable
+private fun SpotCardLengkapPreview() {
+    KampuskuTheme {
+        Box(Modifier.padding(16.dp)) {
+            SpotCard(
+                namaSpot = "Kafe Contoh",
+                ulasan = "Wi-Fi kencang, banyak colokan, suasana tenang.",
+                pengulas = "Ayla",
+                cahayaLux = 180,
+                alamat = "Jl. Veteran, Kec. Lowokwaru, Kota Malang",
+                isFavorit = true,
+                onToggleFavorit = {},
+                onOpenMaps = {},
+                onOpenRoute = {},
+                onDelete = {}
+            )
+        }
+    }
+}
+
+// Preview 2: spot lama tanpa lux, alamat, dan koordinat.
+@Preview(showBackground = true, name = "Spot lama tanpa lux dan koordinat")
+@Composable
+private fun SpotCardSederhanaPreview() {
+    KampuskuTheme {
+        Box(Modifier.padding(16.dp)) {
+            SpotCard(
+                namaSpot = "Perpustakaan Pusat",
+                ulasan = "Tenang dan sejuk, cocok untuk belajar lama.",
+                pengulas = "Anonim",
+                cahayaLux = null,
+                alamat = null,
+                isFavorit = false,
+                onToggleFavorit = {},
+                onOpenMaps = {},
+                onOpenRoute = null
+            )
         }
     }
 }

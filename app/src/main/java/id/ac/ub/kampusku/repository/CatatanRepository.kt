@@ -5,17 +5,20 @@ import id.ac.ub.kampusku.model.*
 import id.ac.ub.kampusku.network.*
 import kotlinx.coroutines.flow.map
 
+
 class CatatanRepository(
-    private val api: CatatanApiService,
-    private val dao: CatatanDao
+    private val api: ApiService,
+    private val dao: CatatanDao,
+    private val userId: String
 ) {
-    val saved = dao.getAll()
+    val saved = dao.getAll(userId)
 
-    suspend fun fetchCatatan() = api.getCatatan()
-    suspend fun fetchDetail(id: Long) = api.getDetail("eq.$id").first()
-    suspend fun add(judul: String, isi: String) = api.add(NoteItem(judul = judul, isi = isi)).first()
+    suspend fun fetchCatatan() = api.getNotes(userId).reversed()
+    suspend fun fetchDetail(id: String) = api.getNote(id)
+    suspend fun add(judul: String, isi: String) =
+        api.addNote(NoteItem(judul = judul, isi = isi, userId = userId))
 
-    fun isSaved(id: Long) = dao.countById(id).map { it > 0 }
-    suspend fun save(c: NoteItem) = dao.insert(CatatanEntity(c.id!!, c.judul, c.isi))
-    suspend fun unsave(id: Long) = dao.deleteById(id)
+    fun isSaved(id: String) = dao.countById(id).map { it > 0 }
+    suspend fun save(c: NoteItem) = dao.insert(CatatanEntity(c.id!!, c.judul, c.isi, userId))
+    suspend fun unsave(id: String) = dao.deleteById(id)
 }
