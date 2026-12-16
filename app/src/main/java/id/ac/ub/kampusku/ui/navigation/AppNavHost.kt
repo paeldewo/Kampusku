@@ -56,7 +56,7 @@ object Routes {
     const val SENSOR = "sensor"
     const val DETAIL = "catatan/{id}"
 
-    fun detail(id: Long) = "catatan/$id"
+    fun detail(id: String) = "catatan/$id"
 }
 
 @Composable
@@ -123,17 +123,14 @@ fun AppNavHost(
             }
 
             composable(Routes.CATATAN) {
-                NoteScreen(
-                    onOpenDetail = { id -> navController.navigate(Routes.detail(id)) }
-                )
+                NoteScreen(onOpenDetail = { id -> navController.navigate(Routes.detail(id)) })
             }
 
             composable(
                 route = Routes.DETAIL,
-                arguments = listOf(navArgument("id") { type = NavType.LongType })
             ) { entry ->
                 DetailScreen(
-                    id = entry.arguments?.getLong("id") ?: 0L,
+                    id = entry.arguments?.getString("id") ?: "",
                     onBack = { navController.popBackStack() }
                 )
             }
